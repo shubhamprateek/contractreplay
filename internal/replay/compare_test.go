@@ -106,3 +106,17 @@ func TestMediaCaseInsensitivityAndAmbiguity(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestArraySchemaRegression(t *testing.T) {
+	old := `{"/x":{"get":{"responses":{"200":{"content":{"application/json":{"schema":{"type":"array","prefixItems":[{"type":"integer"}]}}}}}}}}`
+	new := strings.Replace(old, `"prefixItems":[{"type":"integer"}]`, `"prefixItems":[{"type":"integer"}],"contains":{"type":"string"}`, 1)
+	fixture := `{"consumer":"c","name":"n","method":"GET","path":"/x","response":{"status":200,"body":[1,2]}}`
+	got := compareOne(t, old, new, fixture)
+	if got.Classification != regression || got.Before.Status != pass {
+		t.Fatalf("expected array regression: %+v", got)
+	}
+	fixture = strings.Replace(fixture, "[1,2]", `[1,"ready"]`, 1)
+	if got = compareOne(t, old, new, fixture); got.Classification != unchanged {
+		t.Fatalf("expected unchanged: %+v", got)
+	}
+}
