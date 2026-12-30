@@ -1,0 +1,8 @@
+.git
+contractreplay
+dist
+coverage.out
+.env
+.env.*
+*.pem
+*.key

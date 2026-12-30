@@ -1,0 +1,348 @@
+{
+  "old": {
+    "openapi": "3.1.0",
+    "info": {
+      "title": "Example orders",
+      "version": "1"
+    },
+    "paths": {
+      "/orders": {
+        "post": {
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateOrder"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Successful",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "status"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "integer"
+                      },
+                      "status": {
+                        "enum": [
+                          "created",
+                          "queued"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/orders/{id}": {
+        "get": {
+          "responses": {
+            "200": {
+              "description": "Successful",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/reports": {
+        "get": {
+          "responses": {
+            "200": {
+              "description": "Successful",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "total"
+                    ],
+                    "properties": {
+                      "total": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "schemas": {
+        "CreateOrder": {
+          "type": "object",
+          "required": [
+            "sku"
+          ],
+          "properties": {
+            "sku": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "Order": {
+          "type": "object",
+          "required": [
+            "id",
+            "status"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "new": {
+    "openapi": "3.1.0",
+    "info": {
+      "title": "Example orders",
+      "version": "2"
+    },
+    "paths": {
+      "/orders": {
+        "post": {
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateOrder"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Successful",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "status"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "integer"
+                      },
+                      "status": {
+                        "enum": [
+                          "created",
+                          "queued"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/orders/{id}": {
+        "get": {
+          "responses": {
+            "200": {
+              "description": "Successful",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/reports": {
+        "get": {
+          "responses": {
+            "200": {
+              "description": "Successful",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "total"
+                    ],
+                    "properties": {
+                      "total": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "schemas": {
+        "CreateOrder": {
+          "type": "object",
+          "required": [
+            "sku",
+            "quantity"
+          ],
+          "properties": {
+            "sku": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "Order": {
+          "type": "object",
+          "required": [
+            "id",
+            "status"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "created"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "fixtures": [
+    {
+      "consumer": "mobile-app",
+      "name": "checkout without quantity",
+      "method": "POST",
+      "path": "/orders",
+      "request": {
+        "body": {
+          "sku": "DEMO-1"
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "id": 42,
+          "status": "created"
+        }
+      }
+    },
+    {
+      "consumer": "web-app",
+      "name": "checkout with quantity",
+      "method": "POST",
+      "path": "/orders",
+      "request": {
+        "body": {
+          "sku": "DEMO-2",
+          "quantity": 2
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "id": 43,
+          "status": "queued"
+        }
+      }
+    },
+    {
+      "consumer": "mobile-app",
+      "name": "queued order display",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 43,
+          "status": "queued"
+        }
+      }
+    },
+    {
+      "consumer": "reports",
+      "name": "integer summary",
+      "method": "GET",
+      "path": "/reports",
+      "response": {
+        "status": 200,
+        "body": {
+          "total": 42
+        }
+      }
+    },
+    {
+      "consumer": "reports",
+      "name": "fractional summary",
+      "method": "GET",
+      "path": "/reports",
+      "response": {
+        "status": 200,
+        "body": {
+          "total": 12.5
+        }
+      }
+    },
+    {
+      "consumer": "web-app",
+      "name": "legacy invalid fixture",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "created"
+        }
+      }
+    }
+  ]
+}
