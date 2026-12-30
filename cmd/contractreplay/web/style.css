@@ -1,0 +1,57 @@
+:root {color-scheme:light dark;--bg:#f6f7f2;--surface:#ffffff;--text:#1b2822;--muted:#50645a;--line:#d9e1d7;--accent:#125d3f;--accentText:#fff;--green:#1a6846;--red:#a82e38;--orange:#8c590b;--code:#f2f6f0}
+* {box-sizing:border-box}
+body {margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+.shell {max-width:1120px;margin:auto;padding:0 24px}
+header {border-bottom:1px solid var(--line);background:var(--surface)}
+.header {display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:20px;padding-bottom:20px;flex-wrap:wrap}
+.brand {font-size:22px;font-weight:750;letter-spacing:-.06em;text-decoration:none;color:var(--text)}
+.brand span {color:var(--green)}
+.tag,.hint {font-size:13px;color:var(--muted)}
+.hero {padding:48px 0 24px;max-width:780px}
+.eyebrow {color:var(--green);letter-spacing:.1em;text-transform:uppercase;font-size:12px;font-weight:750;margin:0 0 7px}
+h1 {font-size:clamp(34px,6vw,68px);letter-spacing:-.055em;line-height:1.04;margin:12px 0 16px}
+h1 em {font-style:normal;color:var(--green)}
+.hero>p:not(.eyebrow) {font-size:16px;color:var(--muted);max-width:690px}
+.hero .notice {padding:12px 15px;border-left:3px solid var(--orange);font-size:13px!important;background:var(--surface)}
+.inputs {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel,.consumer,.fixture {border:1px solid var(--line);background:var(--surface);padding:18px;border-radius:14px;min-width:0}
+.fixtures {grid-column:1/-1}
+label {font-weight:700;display:block}
+input[type=file],textarea {width:100%;margin-top:10px;color:var(--text)}
+input[type=file] {font:inherit;min-height:44px}
+textarea {display:block;padding:12px;background:var(--code);border:1px solid var(--line);border-radius:8px;resize:vertical;font:14px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;min-height:140px}
+button,select {font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--accent);padding:10px 15px;font-weight:700}
+button {background:var(--accent);color:var(--accentText);cursor:pointer}
+button:disabled {opacity:.6;cursor:wait}
+.secondary {color:var(--accent);background:var(--surface)}
+button span {margin-left:12px}
+:focus-visible {outline:3px solid var(--orange);outline-offset:3px}
+.action,.section-head {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:20px 0}
+.action {justify-content:flex-start}
+#status {font-weight:650;min-height:24px}
+#status.error {color:var(--red)}
+h2 {font-size:clamp(26px,4vw,36px);margin:0;letter-spacing:-.04em}
+h3 {font-size:19px;margin:24px 0 10px;letter-spacing:-.02em}
+.summary {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.metric {padding:16px 12px;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.metric strong {display:block;font-size:32px;letter-spacing:-.05em}
+.regression,.fail {color:var(--red)}
+.indeterminate,.unsupported {color:var(--orange)}
+.unchanged-pass,.fixed,.pass {color:var(--green)}
+.consumers {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.consumer {padding:14px;overflow-wrap:anywhere}
+.consumer strong {display:block}
+.consumer p {margin:4px 0;color:var(--muted)}
+.fixture {margin-bottom:12px;overflow-wrap:anywhere}
+.fixture summary {font-weight:700;cursor:pointer}
+.fixture .operation {font:13px/1.6 ui-monospace,monospace;color:var(--muted)}
+.fixture .badge {display:inline-block;margin-left:8px}
+.checks {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check-column {border:1px solid var(--line);border-radius:8px;padding:12px}
+.check-column h4 {margin:0 0 8px}
+.check-column p {margin:6px 0}
+.check-column code {font-size:13px;overflow-wrap:anywhere}
+.footer {margin:42px 0 20px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+[hidden] {display:none!important}
+@media(max-width:700px) {.shell{padding-left:16px;padding-right:16px}.hero{padding-top:30px}.inputs,.checks{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.consumers{grid-template-columns:1fr}.tag{font-size:11px}.panel{padding:14px}}
+@media(prefers-color-scheme:dark) {:root{--bg:#121a17;--surface:#1b2921;--text:#f0f6ef;--muted:#b0c5b6;--line:#354c3d;--accent:#84d9ab;--accentText:#112b1c;--green:#8ce6b9;--red:#ffadb4;--orange:#ffc87d;--code:#15231b}}
