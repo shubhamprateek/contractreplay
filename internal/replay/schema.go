@@ -20,6 +20,9 @@ type schema struct {
 	required                                                               []string
 	additional                                                             *schema
 	items                                                                  *schema
+	prefixItems                                                            []*schema
+	contains                                                               *schema
+	minContains, maxContains                                               *int
 	ref                                                                    *schema
 	enum                                                                   []any
 	constant                                                               any
@@ -104,6 +107,14 @@ func (c *compiler) compile(raw any, depth int) (*schema, error) {
 			s.additional, err = c.compile(v, depth+1)
 		case "items":
 			s.items, err = c.compile(v, depth+1)
+		case "prefixItems":
+			s.prefixItems, err = c.compileList(v, depth+1)
+		case "contains":
+			s.contains, err = c.compile(v, depth+1)
+		case "minContains":
+			s.minContains, err = lengthKeyword(v)
+		case "maxContains":
+			s.maxContains, err = lengthKeyword(v)
 		case "enum":
 			s.enum, ok = v.([]any)
 			if !ok || len(s.enum) == 0 || len(s.enum) > 128 {
@@ -398,16 +409,7 @@ func (v *validator) check(s *schema, raw any, path string) *violation {
 		if why := lengthMismatch(len(obj), s.minItems, s.maxItems, "array items"); why != "" {
 			return fail(why)
 		}
-		if s.items != nil {
-			for i, item := range obj {
-				if issue := v.check(s.items, item, fmt.Sprintf("%s/%d", path, i)); issue != nil {
-					return issue
-				}
-				if v.exhausted {
-					return nil
-				}
-			}
-		}
+		return v.checkArray(s, obj, path)
 	case string:
 		if why := lengthMismatch(utf8.RuneCountInString(obj), s.minLength, s.maxLength, "string length"); why != "" {
 			return fail(why)
@@ -430,6 +432,60 @@ func (v *validator) check(s *schema, raw any, path string) *violation {
 				return fail("number is not a multipleOf")
 			}
 		}
+	}
+	return nil
+}
+
+// checkArray applies the tuple schemas to existing positions, then applies
+// items only to the remaining positions in this same schema object. A short
+// tuple is valid unless a separate minItems constraint rejects it.
+func (v *validator) checkArray(s *schema, items []any, path string) *violation {
+	for i, item := range items {
+		child := s.items
+		if i < len(s.prefixItems) {
+			child = s.prefixItems[i]
+		}
+		if child == nil {
+			break // no more tuple schemas and no tail constraint
+		}
+		if issue := v.check(child, item, fmt.Sprintf("%s/%d", path, i)); issue != nil {
+			return issue
+		}
+		if v.exhausted {
+			return nil
+		}
+	}
+	// minContains and maxContains only constrain an adjacent contains.
+	if s.contains == nil {
+		return nil
+	}
+	minimum := 1
+	if s.minContains != nil {
+		minimum = *s.minContains
+	}
+	// No annotations are consumed by this supported subset. A matching
+	// lower bound is conclusive when there is no upper bound.
+	if minimum == 0 && s.maxContains == nil {
+		return nil
+	}
+	matches := 0
+	for i, item := range items {
+		issue := v.check(s.contains, item, fmt.Sprintf("%s/%d", path, i))
+		if v.exhausted {
+			return nil // exhausted work is unknown, not a matching item
+		}
+		if issue == nil {
+			matches++
+			if s.maxContains == nil && matches >= minimum {
+				return nil
+			}
+		}
+		if s.maxContains != nil && matches > *s.maxContains {
+			return &violation{path, fmt.Sprintf("contains matches more than %d array items", *s.maxContains)}
+		}
+	}
+	if matches < minimum {
+		return &violation{path, fmt.Sprintf("contains matches fewer than %d array items", minimum)}
 	}
 	return nil
 }
