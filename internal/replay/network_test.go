@@ -27,3 +27,31 @@ func TestExternalReferenceNeverFetched(t *testing.T) {
 		t.Fatalf("unexpected report or network access: %+v, visits=%d", report, visits.Load())
 	}
 }
+
+func TestExternalObjectReferencesNeverFetched(t *testing.T) {
+	var visits atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		visits.Add(1)
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer server.Close()
+
+	for _, kind := range []referenceKind{pathItemKind, requestBodyKind, responseKind} {
+		t.Run(string(kind), func(t *testing.T) {
+			old, candidate := bundledContract("integer", false), bundledContract("integer", false)
+			components := candidate["components"].(object)
+			bucket := components[string(kind)].(object)
+			name := map[referenceKind]string{
+				pathItemKind: "Order", requestBodyKind: "Body", responseKind: "Created",
+			}[kind]
+			bucket[name] = object{"$ref": server.URL + "/synthetic"}
+			f := orderFixture()
+			f["request"] = object{"body": "demo"}
+			f["response"] = object{"status": 201, "body": 42}
+			got := compareContracts(t, old, candidate, f)
+			if got.Classification != indeterminate || visits.Load() != 0 {
+				t.Fatalf("unexpected result or network access: %+v visits=%d", got, visits.Load())
+			}
+		})
+	}
+}
