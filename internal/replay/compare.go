@@ -29,7 +29,7 @@ type payload struct {
 }
 
 type contract struct {
-	paths, definitions object
+	paths, definitions, components object
 }
 
 type Check struct {
@@ -169,6 +169,7 @@ func parseContract(raw any) (contract, error) {
 		if !ok {
 			return contract{}, errors.New("components must be an object")
 		}
+		c.components = components
 		if raw, exists := components["schemas"]; exists {
 			c.definitions, ok = raw.(object)
 			if !ok {
@@ -261,12 +262,9 @@ func (c contract) observe(f fixture) Observation {
 	if !exists {
 		return observation(check("operation", fail, "", "operation path is not declared"))
 	}
-	path, ok := raw.(object)
-	if !ok {
-		return observation(check("operation", unknown, "", "path item is not an object"))
-	}
-	if _, ref := path["$ref"]; ref {
-		return observation(check("operation", unknown, "", "path item references are not supported"))
+	path, err := c.resolveObject(raw, pathItemKind)
+	if err != nil {
+		return observation(check("operation", unknown, "", err.Error()))
 	}
 	raw, exists = path[strings.ToLower(f.method)]
 	if !exists {
@@ -275,6 +273,9 @@ func (c contract) observe(f fixture) Observation {
 	op, ok := raw.(object)
 	if !ok {
 		return observation(check("operation", unknown, "", "operation is not an object"))
+	}
+	if _, ref := op["$ref"]; ref {
+		return observation(check("operation", unknown, "", "operation object references are not supported"))
 	}
 	checks := make([]Check, 0, 2)
 	if f.request != nil {
@@ -295,12 +296,9 @@ func (c contract) request(op object, p payload) Check {
 		}
 		return check(side, pass, "", "request does not contain a body")
 	}
-	request, ok := raw.(object)
-	if !ok {
-		return check(side, unknown, "", "requestBody is not an object")
-	}
-	if _, ref := request["$ref"]; ref {
-		return check(side, unknown, "", "requestBody references are not supported")
+	request, err := c.resolveObject(raw, requestBodyKind)
+	if err != nil {
+		return check(side, unknown, "", err.Error())
 	}
 	required := false
 	if raw, exists := request["required"]; exists {
@@ -336,12 +334,9 @@ func (c contract) response(op object, code string, p payload) Check {
 	if !exists {
 		return check(side, fail, "", "response status "+code+" is not declared")
 	}
-	response, ok := raw.(object)
-	if !ok {
-		return check(side, unknown, "", "response is not an object")
-	}
-	if _, ref := response["$ref"]; ref {
-		return check(side, unknown, "", "response references are not supported")
+	response, err := c.resolveObject(raw, responseKind)
+	if err != nil {
+		return check(side, unknown, "", err.Error())
 	}
 	if !p.hasBody {
 		return check(side, pass, "", "response status is declared; no body example supplied")
