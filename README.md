@@ -78,9 +78,21 @@ Regression means a **supplied fixture** that matched the old evaluated contract 
 
 This initial release is an intentionally strict, bounded subset of OpenAPI 3.1 (JSON) and JSON Schema 2020-12. It does not fully validate OpenAPI documents.
 
-Supported schema keywords: boolean schemas, `type` (including type unions), `properties`, `required`, `additionalProperties`, `items`, `prefixItems`, `contains`, `minContains`, `maxContains`, `enum`, `const`, `allOf`, `anyOf`, `oneOf`, `not`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `minLength`, `maxLength`, `minItems`, `maxItems`, `minProperties`, `maxProperties`.
+Supported schema keywords: boolean schemas, `type` (including type unions), `properties`, `required`, `dependentRequired`, `dependentSchemas`, `additionalProperties`, `items`, `prefixItems`, `contains`, `minContains`, `maxContains`, `enum`, `const`, `allOf`, `anyOf`, `oneOf`, `not`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `minLength`, `maxLength`, `minItems`, `maxItems`, `minProperties`, `maxProperties`.
 
 Tuple rules apply `prefixItems` to existing positional values and `items` to the remaining tail. A short tuple can pass unless `minItems` requires a longer one. `contains` counts elements matching its subschema, with optional lower/upper bounds; these bounds have no effect if `contains` is absent in the same schema object. The 32-subschema and validation-step limits still apply.
+
+Conditional object dependencies follow JSON Schema 2020-12: a present
+property (even null or false) activates its named dependency.
+`dependentRequired` requires other property names to exist; `dependentSchemas`
+applies the selected subschema to the entire object, not only the triggering
+value. Both ignore non-object instances and allow empty dependency maps.
+Each keyword accepts up to 32 triggers, with up to 256 distinct names per
+required list; nested schemas and validation share the existing budgets.
+Invalid, unsupported or over-limit dependencies produce an indeterminate
+observation, even when a fixture omits the trigger. The older `dependencies`
+keyword remains unsupported. No annotations from dependent schemas are
+collected for unevaluated-property validation.
 
 Acyclic direct references of the form `#/components/schemas/Name` are supported, including 3.1 sibling constraints. Path items, request bodies and responses may also reference their own local component bucket (`#/components/pathItems/Name`, `#/components/requestBodies/Name`, or `#/components/responses/Name`), including acyclic chains of up to 24 reference hops. Request/response Reference Objects may include string `summary` and `description` annotations; other siblings are unsupported. Path items with any reference siblings are unsupported because the merge semantics can be ambiguous. Resolution happens only for the selected path/method and supplied request/response evidence; the existing status and media-type precedence still applies. Missing, wrong-kind, malformed, cyclic, or over-limit references produce an unsupported observation.
 
