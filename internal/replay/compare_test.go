@@ -120,3 +120,25 @@ func TestArraySchemaRegression(t *testing.T) {
 		t.Fatalf("expected unchanged: %+v", got)
 	}
 }
+
+func TestDependencyRegressionClassification(t *testing.T) {
+	const old = `{"/x":{"post":{"requestBody":{"content":{"application/json":{"schema":{"type":"object"}}}},"responses":{"200":{"content":{"application/json":{"schema":{"type":"object"}}}}}}}}`
+	new := strings.Replace(old, `"type":"object"`, `"type":"object","dependentRequired":{"card":["billing"]}`, 1)
+	new = strings.Replace(new, `"schema":{"type":"object"}`, `"schema":{"type":"object","dependentSchemas":{"shipped":{"required":["tracking"]}}}`, 1)
+	for _, c := range []struct{ tail, want string }{
+		{`"request":{"body":{"card":null}}`, regression},
+		{`"response":{"status":200,"body":{"shipped":false}}`, regression},
+		{`"request":{"body":{"card":null,"billing":null}},"response":{"status":200,"body":{"shipped":false,"tracking":"demo"}}`, unchanged},
+		{`"request":{"body":{}},"response":{"status":200,"body":{}}`, unchanged},
+	} {
+		fixture := `{"consumer":"mobile","name":"example","method":"POST","path":"/x",` + c.tail + "}"
+		got := compareOne(t, old, new, fixture)
+		if got.Classification != c.want {
+			t.Fatalf("expected %s got %+v", c.want, got)
+		}
+	}
+	unsupported := strings.Replace(old, `"type":"object"`, `"type":"object","dependentSchemas":{"inactive":{"pattern":"x"}}`, 1)
+	if got := compareOne(t, old, unsupported, `{"consumer":"c","name":"n","method":"POST","path":"/x","request":{"body":{}}}`); got.Classification != indeterminate {
+		t.Fatalf("unsupported dependency: %+v", got)
+	}
+}

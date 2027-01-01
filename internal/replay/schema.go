@@ -18,6 +18,8 @@ type schema struct {
 	types                                                                  []string
 	properties                                                             map[string]*schema
 	required                                                               []string
+	dependentRequired                                                      []requiredDependency
+	dependentSchemas                                                       []schemaDependency
 	additional                                                             *schema
 	items                                                                  *schema
 	prefixItems                                                            []*schema
@@ -103,6 +105,10 @@ func (c *compiler) compile(raw any, depth int) (*schema, error) {
 			}
 		case "required":
 			s.required, err = stringSet(v, false)
+		case "dependentRequired":
+			s.dependentRequired, err = compileRequiredDependencies(v)
+		case "dependentSchemas":
+			s.dependentSchemas, err = c.compileSchemaDependencies(v, depth+1)
 		case "additionalProperties":
 			s.additional, err = c.compile(v, depth+1)
 		case "items":
@@ -384,6 +390,9 @@ func (v *validator) check(s *schema, raw any, path string) *violation {
 			if _, exists := obj[key]; !exists {
 				return &violation{jsonPointer(path, key), "required property is missing"}
 			}
+		}
+		if issue := v.checkObjectDependencies(s, obj, path); issue != nil || v.exhausted {
+			return issue
 		}
 		if len(s.properties) == 0 && s.additional == nil {
 			return nil
